@@ -8,4 +8,7 @@ export const PUBLIC_KEY_HEX = "a471667979031ff1de92c8265162754f9c876f5f6c0cb6501
 export const DEVICE_PREFIX = "RetailX";
 // Keep accepting licenses bound to the old app-independent 20-hex ID. Set false once all customers have new licenses.
 export const ACCEPT_LEGACY_DEVICE_ID = true;
+// RetailX License Hub: activation record, heartbeat and kill switch. The offline check stays the base; the Hub can only ADD a block.
+// If the Hub cannot be reached the app keeps working on its offline license. Set "" to disable.
+export const HUB_URL = "https://retail-x-license-hub-phi.vercel.app";
 export const KEY_CONFIGURED = /^[0-9a-fA-F]{64}$/.test(PUBLIC_KEY_HEX);

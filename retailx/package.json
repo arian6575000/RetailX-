@@ -47,7 +47,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/core.test.ts && tsx tests/repo.test.ts && tsx tests/license.test.ts && tsx tests/permissions.test.ts",
+    "test": "tsx tests/core.test.ts && tsx tests/repo.test.ts && tsx tests/license.test.ts && tsx tests/permissions.test.ts && tsx tests/hub.test.ts && tsx tests/trial.test.ts && tsx tests/clock.test.ts",
     "license:project": "node tools/make-project.mjs",
     "new-app": "node tools/new-app.mjs"
   },
