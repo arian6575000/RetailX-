@@ -43,14 +43,13 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
   const complete = async () => {
     setBusy(true);
     try {
-      let cid: number | null = customerId ? Number(customerId) : null;
-      if (!cid && newName.trim()) cid = await Repo.saveCustomer({ name: newName.trim() });
       const sale = await Repo.createSale({
         lines: lines.map((l) => ({ productId: l.productId, qty: l.qty, price: l.price })),
-        discount: disc, paymentMethod: method, tendered: method === 'cash' ? paid : undefined, customerId: cid, staffId: staff?.id ?? null,
+        discount: disc, paymentMethod: method, tendered: method === 'card' ? undefined : Number(tendered) || 0,
+        customerId: customerId ? Number(customerId) : null, newCustomerName: customerId ? undefined : newName, staffId: staff?.id ?? null,
       });
       const items = await Repo.getSaleItems(sale.id);
-      const cust = cid ? (await Repo.getCustomer(cid))?.name : undefined;
+      const cust = sale.customerId ? (await Repo.getCustomer(sale.customerId))?.name : undefined;
       clear(); setDone({ sale, items, customer: cust }); onSold();
     } catch (e) {
       const k = errKey(e); toast(`${t(k.key)}${k.detail ? `: ${k.detail}` : ''}`, 'error');
@@ -85,7 +84,7 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
         {methods.map(([m, label, icon]) => {
           const on = method === m;
           return (
-            <Pressable key={m} onPress={() => setMethod(m)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: on ? C.tint : '#fff', borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.line }}>
+            <Pressable key={m} onPress={() => { setMethod(m); setTendered(''); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: on ? C.tint : '#fff', borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.line }}>
               <Ionicons name={icon} size={22} color={on ? C.primary : C.soft} />
               <T bold style={{ flex: 1 }} color={on ? C.primary : C.ink}>{label}</T>
               {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
@@ -105,6 +104,10 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
           <Button small variant="ghost" label={t('exact')} onPress={() => setTendered(String(totals.total))} />
           <View style={{ flex: 1 }} /><Muted>{`${t('change')}: ${Fmt.money(change)}`}</Muted>
         </Row>
+      </> : null}
+      {method === 'split' ? <>
+        <NumField label={t('cashPart')} value={tendered} onChangeText={setTendered} placeholder="0" />
+        <KV k={t('cardPart')} v={Fmt.money(round2(Math.max(0, totals.total - (Number(tendered) || 0))))} />
       </> : null}
       <View style={{ backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14, marginBottom: 12 }}>
         <KV k={`${t('subtotal')} (${lines.reduce((n, l) => n + l.qty, 0)} ${t('items')})`} v={Fmt.money(totals.subtotal)} />

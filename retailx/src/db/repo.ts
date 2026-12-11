@@ -167,16 +167,22 @@ export const Repo = {
     for (const l of input.lines) if (!(l.qty > 0) || !(l.price >= 0)) throw new AppError('invalidLine');
     let saleId = 0;
     await db.withTransactionAsync(async () => {
+      // a new customer is created in the same transaction, so a failed sale never leaves a duplicate behind
+      let customerId = input.customerId ?? null;
+      if (!customerId && input.newCustomerName?.trim()) customerId = await Repo.saveCustomer({ name: input.newCustomerName });
       const settings = await Repo.getSettings();
       const totals = calcTotals(input.lines, input.discount, settings.taxRate);
       if (input.paymentMethod === 'cash' && round2(input.tendered ?? 0) < totals.total) throw new AppError('underpaid');
+      // cash: tendered = money received. split: tendered = the cash part, the rest is card.
+      const cashPart = round2(input.tendered ?? 0);
+      if (input.paymentMethod === 'split' && !(cashPart > 0 && cashPart < totals.total)) throw new AppError('splitAmount');
       const seq = settings.nextReceiptSeq || 1;
       await Repo.saveSettings({ ...settings, nextReceiptSeq: seq + 1 });
       const now = Date.now();
       const r = await db.runAsync(
         'INSERT INTO sales (number, subtotal, discount, tax, total, payment_method, tendered, customer_id, staff_id, status, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
         [receiptNumber(seq, new Date(now)), totals.subtotal, totals.discount, totals.tax, totals.total, input.paymentMethod,
-          input.paymentMethod === 'cash' ? round2(input.tendered ?? 0) : null, input.customerId ?? null, input.staffId ?? null, 'completed', now]);
+          input.paymentMethod === 'card' ? null : cashPart, customerId, input.staffId ?? null, 'completed', now]);
       saleId = r.lastInsertRowId;
       // same product twice in the cart = one stock check against the combined qty
       const wanted = new Map<number, number>();
@@ -189,7 +195,7 @@ export const Repo = {
           [saleId, p.id, p.name, p.category || 'Other', round2(l.price), p.cost, l.qty, lineTotal(l.price, l.qty)]);
       }
       for (const [pid, qty] of wanted) await db.runAsync('UPDATE products SET stock = stock - ? WHERE id = ? AND stock IS NOT NULL', [qty, pid]);
-      if (input.customerId) await db.runAsync('UPDATE customers SET total_spent = total_spent + ?, visits = visits + 1, last_visit = ? WHERE id = ?', [totals.total, now, input.customerId]);
+      if (customerId) await db.runAsync('UPDATE customers SET total_spent = total_spent + ?, visits = visits + 1, last_visit = ? WHERE id = ?', [totals.total, now, customerId]);
     });
     return (await Repo.getSale(saleId))!;
   },

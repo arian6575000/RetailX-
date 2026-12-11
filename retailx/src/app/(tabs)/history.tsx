@@ -17,6 +17,13 @@ import { shareTextFile } from '../../lib/backup';
 
 type Range = 'today' | '7' | '30' | 'all';
 
+/** [cash, card] taken for a sale. Old split sales did not record the amounts, so both stay empty. */
+function paidSplit(s: { paymentMethod: string; total: number; tendered: number | null }): (number | string)[] {
+  if (s.paymentMethod === 'cash') return [s.total, 0];
+  if (s.paymentMethod === 'card') return [0, s.total];
+  return s.tendered == null ? ['', ''] : [s.tendered, Math.round((s.total - s.tendered) * 100) / 100];
+}
+
 export default function History() {
   const { t, settings, toast, confirm } = useApp();
   const { staff, can } = useSession();
@@ -42,8 +49,8 @@ export default function History() {
     catch (e) { toast(t(errKey(e).key), 'error'); }
   };
   const exportCsv = async () => {
-    const rows = (data?.sales || []).map((s) => [s.number, fmtDateTime(s.createdAt), s.staffId ? names.get(s.staffId) ?? '' : '', s.paymentMethod, s.subtotal, s.discount, s.tax, s.total, s.status]);
-    try { await shareTextFile(`sales-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(['Receipt', 'Date', 'Cashier', 'Method', 'Subtotal', 'Discount', 'Tax', 'Total', 'Status'], rows), 'text/csv'); }
+    const rows = (data?.sales || []).map((s) => [s.number, fmtDateTime(s.createdAt), s.staffId ? names.get(s.staffId) ?? '' : '', s.paymentMethod, s.subtotal, s.discount, s.tax, s.total, ...paidSplit(s), s.status]);
+    try { await shareTextFile(`sales-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(['Receipt', 'Date', 'Cashier', 'Method', 'Subtotal', 'Discount', 'Tax', 'Total', 'Cash', 'Card', 'Status'], rows), 'text/csv'); }
     catch { toast(t('shareFailed'), 'error'); }
   };
   const canRefund = can('sale.refund');
@@ -70,6 +77,7 @@ export default function History() {
           {sel.sale.tax ? <KV k={t('tax')} v={Fmt.money(sel.sale.tax)} /> : null}
           <KV k={t('total')} v={<T bold>{Fmt.money(sel.sale.total)}</T>} />
           <KV k={t('method')} v={t(sel.sale.paymentMethod)} />
+          {sel.sale.paymentMethod === 'split' && sel.sale.tendered != null ? <><KV k={t('cash')} v={Fmt.money(sel.sale.tendered)} /><KV k={t('card')} v={Fmt.money(paidSplit(sel.sale)[1] as number)} /></> : null}
           {sel.customer ? <KV k={t('customer')} v={sel.customer} /> : null}
           {sel.sale.status === 'refunded' ? <KV k={t('status')} v={t('refunded')} /> : null}
           <View style={{ height: 12 }} />
