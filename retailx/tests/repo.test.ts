@@ -154,5 +154,15 @@ __setRandom(nacl.randomBytes);
   // ---------- demo catalogue ----------
   const { DEMO_PRODUCTS } = await import('../src/data/demoProducts');
   await Repo.addProducts(DEMO_PRODUCTS); assert.equal((await Repo.listProducts()).length, 103);
+  // ---------- split payment + new customer inside the sale ----------
+  const base = { lines: [{ productId: cola, qty: 1, price: 100 }], discount: 0 };   // total 110
+  const count = async () => (await Repo.listCustomers()).length;
+  const n = await count();
+  for (const tendered of [0, 110, 200]) await throwsCode(Repo.createSale({ ...base, paymentMethod: 'split', tendered, newCustomerName: 'Sana' }), 'splitAmount');
+  assert.equal(await count(), n);   // a failed sale leaves no customer behind
+  const sp = await Repo.createSale({ ...base, paymentMethod: 'split', tendered: 40, newCustomerName: 'Sana' });
+  assert.equal(sp.tendered, 40); assert.equal(await count(), n + 1);
+  assert.equal((await Repo.getCustomer(sp.customerId!))!.visits, 1);
+  console.log('  ✓ split payment + new customer');
   console.log('repo tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
