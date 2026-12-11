@@ -12,7 +12,7 @@ import type { Settings } from '../../db/types';
 import { APP } from '../../lib/brand';
 import { errKey } from '../../lib/errors';
 import { C, TONES } from '../../lib/theme';
-import { useCan } from '../../license/LicenseGate';
+import { useCan, useLicense } from '../../license/LicenseGate';
 
 export default function More() {
   const { t, settings, saveSettings, toast } = useApp();
@@ -33,6 +33,7 @@ export default function More() {
     try { await Repo.updateStaff(staff.id, { pin: a }); toast(t('pinSet'), 'success'); } catch (e) { toast(t(errKey(e).key), 'error'); }
   };
   const lic = useCan();
+  const license = useLicense();
   const tones = ['blue', 'orange', 'green', 'red', 'violet'] as const;
   type Row = { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; to: string; show: boolean };
   const rows = ([
@@ -77,6 +78,13 @@ export default function More() {
         </Card>
         <Button icon="checkmark" label={t('saveChanges')} onPress={save} style={{ marginTop: 12 }} />
       </> : null}
+
+      <SectionLabel>{t('licSection')}</SectionLabel>
+      <Card>
+        <T bold>{license?.payload.plan_name ?? '-'}</T>
+        <Muted>{`${t('licDaysLeft')}: ${license?.daysLeft ?? t('licLifetime')}`}</Muted>
+        {license?.isTrial ? <Button icon="key" label={t('licEnterKey')} onPress={() => license.openActivation?.()} style={{ marginTop: 10 }} /> : null}
+      </Card>
 
       <SectionLabel>{t('security')}</SectionLabel>
       <Card flush>
