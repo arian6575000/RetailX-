@@ -49,4 +49,4 @@ export interface SaleItem { id: number; saleId: number; productId: number | null
 export interface Expense { id: number; date: string; category: string; amount: number; note: string; staffId: number | null; createdAt: number }
 
 export interface CartLine { productId: number; name: string; price: number; qty: number; unit: string }
-export interface NewSale { lines: { productId: number; qty: number; price: number }[]; discount: number; paymentMethod: PayMethod; tendered?: number; customerId?: number | null; staffId?: number | null }
+export interface NewSale { lines: { productId: number; qty: number; price: number }[]; discount: number; paymentMethod: PayMethod; tendered?: number; customerId?: number | null; newCustomerName?: string; staffId?: number | null }
