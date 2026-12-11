@@ -9,16 +9,20 @@ registerDict({
   confirmOwnerPin: ['Confirm PIN'], loadDemo: ['Load 100 demo products'], startSelling: ['Start selling'], fillAll: ['Please fill in all required fields'],
   // lock
   whoIsThis: ['Enter your PIN'], lockNow: ['Lock now'], logout: ['Log out'],
+  // license hub + free demo
+  licBlocked: ['This license has been blocked. Contact your provider.'], trialBanner: ['Free demo: {n} day(s) left'],
+  trialExpired: ['Your free demo has ended. Enter a license key to continue.'], trialHint: ['Try every feature free for 7 days. The demo can be used only once on this device.'],
+  trialStart: ['Start 7-day free demo'], trialBack: ['Back to demo'], licSection: ['License'], licDaysLeft: ['Days left'], licLifetime: ['Lifetime'], licEnterKey: ['Enter license key'],
   // register
   searchProducts: ['Search name, SKU or barcode'], all: ['All'], cart: ['Cart'], items: ['items'], checkout: ['Checkout'], emptyCart: ['Cart is empty'],
   tapToAdd: ['Tap a product to add it'], scan: ['Scan'], scanHint: ['Point the camera at a barcode'], noProductForCode: ['No product with this barcode'],
   cameraDenied: ['Camera permission is needed to scan'], clearCart: ['Clear cart'], subtotal: ['Subtotal'], discount: ['Discount'], tax: ['Tax'], total: ['Total'],
-  payment: ['Payment'], cash: ['Cash'], card: ['Card'], split: ['Split'], received: ['Received'], change: ['Change'], exact: ['Exact'],
+  payment: ['Payment'], cash: ['Cash'], card: ['Card'], split: ['Split'], received: ['Received'], change: ['Change'], exact: ['Exact'], cashPart: ['Cash amount'], cardPart: ['Card amount'],
   customer: ['Customer'], walkIn: ['Walk-in customer'], addCustomer: ['New customer'], completeSale: ['Complete sale'], saleDone: ['Sale completed'],
   printReceipt: ['Print'], sharePdf: ['Share PDF'], newSale: ['New sale'], receipt: ['Receipt'], inStock: ['in stock'], unlimited: ['Unlimited'], outOfStockLabel: ['Out of stock'],
   // errors
   err_cartEmpty: ['The cart is empty'], err_invalidPayment: ['Invalid payment method'], err_invalidLine: ['A cart line is invalid'],
-  err_underpaid: ['The amount received is less than the total'], err_outOfStock: ['Not enough stock'], err_productGone: ['A product was removed'],
+  err_splitAmount: ['Enter a cash amount greater than 0 and less than the total'], err_underpaid: ['The amount received is less than the total'], err_outOfStock: ['Not enough stock'], err_productGone: ['A product was removed'],
   err_barcodeExists: ['Another product already uses this barcode'], err_pinTaken: ['This PIN is already used by another staff member'],
   err_lastAdmin: ['At least one active admin is required'], err_pin4: ['PIN must be 4 digits'], err_nameRequired: ['Name is required'],
   err_alreadyRefunded: ['This sale is already refunded'], err_expenseInvalid: ['Enter a valid expense amount'], err_invalidPrice: ['Enter a valid price'], err_notFound: ['Record not found'], err_generic: ['Something went wrong'], err_userLimit: ['Your license allows only {n} active staff accounts'],
