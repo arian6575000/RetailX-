@@ -1,11 +1,6 @@
 name: Build Android APK
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '.github/workflows/Extract.yml'
-      - '**.md'
   workflow_dispatch:
 
 permissions:
