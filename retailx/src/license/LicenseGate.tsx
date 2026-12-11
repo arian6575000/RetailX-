@@ -7,11 +7,14 @@ import { useApp } from '../ctx/AppContext';
 import { Button, Card, Credit, Field, Muted, Screen, T } from '../ui/kit';
 import { C } from '../lib/theme';
 import { getDeviceId } from './deviceId';
-import { activateLicense, CheckResult, checkSavedLicense, REASON_KEYS } from './licenseClient';
+import { activateLicense, CheckResult, checkSavedLicense, getTrialState, REASON_KEYS, refreshFromHub, startTrial } from './licenseClient';
+import type { TrialState } from './trialCore';
 import type { Payload } from './licenseCore';
 import { FeatureKey, featureOn } from './permissions';
 
-type Info = { payload: Payload; daysLeft: number | null };
+type Info = { payload: Payload; daysLeft: number | null; isTrial?: boolean; openActivation?: () => void };
+// max_users 0 = no staff limit during the demo; features fall back to the schema defaults.
+const trialPayload = (): Payload => ({ machine_id: '', client_name: 'Demo', plan_name: 'Free demo', max_users: 0, created_at: '', expiry_date: '', is_lifetime: false, features: {} });
 const Ctx = createContext<Info | null>(null);
 export const useLicense = () => useContext(Ctx);
 /** can('stock.manage') – license decides; keys the license does not mention use the schema default. */
@@ -27,11 +30,30 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [trial, setTrial] = useState<TrialState>({ status: 'unused' });
+  const [entering, setEntering] = useState(false); // a demo user opened the activation screen to enter a bought license
+
   const apply = useCallback((r: CheckResult) => {
     if (r.ok) { setInfo({ payload: r.payload, daysLeft: r.daysLeft }); setState('ok'); setError(''); }
     else { setState('locked'); setInfo(null); setError(r.reason === 'format' ? '' : t(REASON_KEYS[r.reason])); }
   }, [t]);
-  const recheck = useCallback(async () => apply(await checkSavedLicense()), [apply]);
+  const recheck = useCallback(async () => {
+    const r = await checkSavedLicense().catch((): CheckResult => ({ ok: false, reason: 'format' }));
+    // No license saved -> the one-time demo may apply. A saved but expired/blocked license never falls back to the demo.
+    if (!r.ok && r.reason === 'format') {
+      const tr = await getTrialState().catch((): TrialState => ({ status: 'unused' }));
+      setTrial(tr);
+      if (tr.status === 'active') { setInfo({ payload: trialPayload(), daysLeft: tr.daysLeft, isTrial: true }); setState('ok'); setError(''); return; }
+    }
+    apply(r);
+    // Hub heartbeat + kill switch, silent. Also runs while blocked, so unblocking on the Hub opens the app again.
+    const blocked = !r.ok && r.reason === 'blocked';
+    if (r.ok || blocked) refreshFromHub(blocked).then((changed) => { if (changed) checkSavedLicense().then(apply); }).catch(() => {});
+  }, [apply]);
+  const beginTrial = async () => {
+    setBusy(true);
+    try { await startTrial(); await recheck(); } finally { setBusy(false); }
+  };
 
   useEffect(() => {
     getDeviceId().then(setDeviceId).catch(() => {});
@@ -45,9 +67,9 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
     setBusy(true);
     try {
       const r = await activateLicense(input);
-      if (r.ok) toast(t('licActivated'), 'success');
-      apply(r);
-      if (r.ok) setInput('');
+      if (r.ok) { toast(t('licActivated'), 'success'); setInput(''); setEntering(false); apply(r); }
+      // show why the key was refused; this never ends a running demo
+      else setError(t(REASON_KEYS[r.reason]));
     } finally { setBusy(false); }
   };
   const paste = async () => { try { setInput((await Clipboard.getStringAsync()).trim()); } catch { /* ignore */ } };
@@ -55,18 +77,25 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
 
   if (state === 'loading') return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.primary} /></View>;
 
-  if (state === 'ok' && info) {
-    const warn = info.daysLeft !== null && info.daysLeft <= 3;
+  if (state === 'ok' && info && !entering) {
+    const warn = info.isTrial || (info.daysLeft !== null && info.daysLeft <= 3);
     return (
-      <Ctx.Provider value={info}>
-        {warn ? <View style={{ backgroundColor: '#FFF3D6', paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 12 }}><T size={13} center color="#8A5300">{t('licExpiring').replace('{n}', String(info.daysLeft))}</T></View> : null}
+      <Ctx.Provider value={{ ...info, openActivation: () => { setError(''); setEntering(true); } }}>
+        {warn ? <View style={{ backgroundColor: '#FFF3D6', paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 12 }}><T size={13} center color="#8A5300">{t(info.isTrial ? 'trialBanner' : 'licExpiring').replace('{n}', String(info.daysLeft))}</T></View> : null}
         {children}
       </Ctx.Provider>
     );
   }
 
+  const problem = error || (trial.status === 'expired' ? t('trialExpired') : trial.status === 'clock' ? t('licClock') : '');
   return (
     <Screen title={t('licTitle')} scroll>
+      {trial.status === 'unused' && !error && !entering ? (
+        <Card>
+          <Muted style={{ marginBottom: 10 }}>{t('trialHint')}</Muted>
+          <Button icon="time-outline" label={t('trialStart')} onPress={beginTrial} loading={busy} />
+        </Card>
+      ) : null}
       <Card>
         <T bold size={15}>{t('licDeviceId')}</T>
         <T selectable size={18} bold color={C.primary} style={{ marginTop: 8, letterSpacing: 0.5, textAlign: 'center' }}>{deviceId || '…'}</T>
@@ -79,12 +108,13 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
       <Card>
         <Field label={t('licPaste')} value={input} onChangeText={setInput} multiline autoCapitalize="none" autoCorrect={false} ltr
           placeholder="Paste your license key" />
-        {error ? <T size={13.5} bold color={C.danger} style={{ marginBottom: 10 }}>{error}</T> : null}
+        {problem ? <T size={13.5} bold color={C.danger} style={{ marginBottom: 10 }}>{problem}</T> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button block variant="ghost" icon="clipboard-outline" label={t('licPasteBtn')} onPress={paste} />
           <Button block icon="key" label={t('licActivate')} onPress={activate} loading={busy} disabled={!input.trim()} />
         </View>
       </Card>
+      {entering ? <Button variant="ghost" icon="arrow-back" label={t('trialBack')} onPress={() => { setEntering(false); setError(''); }} /> : null}
       <Credit />
     </Screen>
   );
