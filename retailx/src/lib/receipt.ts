@@ -31,6 +31,7 @@ export function receiptBody(o: { settings: Settings; sale: Sale; items: SaleItem
     sale.tax ? row(`Tax${s.taxRate ? ` (${s.taxRate}%)` : ''}`, money(sale.tax, cur)) : '',
     row('Total', money(sale.total, cur), true),
     row('Paid via', h(sale.paymentMethod)),
+    sale.paymentMethod === 'split' && sale.tendered != null ? row('Cash', money(sale.tendered, cur)) + row('Card', money(Math.max(0, sale.total - sale.tendered), cur)) : '',
     sale.paymentMethod === 'cash' && sale.tendered != null ? row('Received', money(sale.tendered, cur)) + row('Change', money(Math.max(0, sale.tendered - sale.total), cur)) : '',
     '<hr/>',
     s.receiptFooter ? `<div class="c">${h(s.receiptFooter)}</div>` : '',
