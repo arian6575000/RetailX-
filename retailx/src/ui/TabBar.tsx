@@ -49,7 +49,7 @@ export default function TabBar({ state, navigateToTab, insets }: Props) {
         {can('sell') ? (
           <Pressable onPress={() => go('sell')} accessibilityLabel={t('navRegister')} style={styles.fabWrap}>
             <LinearGradient colors={GRAD.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fab}>
-              <Ionicons name="add" size={32} color="#fff" />
+              <Ionicons name="add" size={28} color="#fff" />
             </LinearGradient>
             {count > 0 ? <View style={styles.badge}><T size={10.5} bold color="#fff" center>{String(count > 99 ? '99+' : count)}</T></View> : null}
           </Pressable>
@@ -62,10 +62,10 @@ export default function TabBar({ state, navigateToTab, insets }: Props) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', paddingTop: 8, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line, shadowColor: '#2A1A78', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 12 },
+  bar: { flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', paddingTop: 8, borderTopWidth: 1, borderColor: C.line },
   item: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
   centerSlot: { flex: 1, alignItems: 'center' },
-  fabWrap: { marginTop: -30 },
-  fab: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff', shadowColor: '#5B2BE0', shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 8 },
+  fabWrap: { marginTop: -20 },
+  fab: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: '#fff', shadowColor: '#241B68', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   badge: { position: 'absolute', top: -2, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff' },
 });
