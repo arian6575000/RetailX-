@@ -36,13 +36,10 @@ export default function Home() {
   const delta = d && d.yest.revenue > 0 ? Math.round(((d.today.revenue - d.yest.revenue) / d.yest.revenue) * 100) : undefined;
   const heroContent = (
     <Row gap={12} style={{ justifyContent: 'space-between' }}>
-      <Row gap={12} style={{ flex: 1 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="storefront" size={22} color={C.primary} /></View>
-        <View style={{ flex: 1 }}>
-          <T bold size={18} color="#fff" numberOfLines={1}>{`${t('hello')}, ${staff?.name ?? ''}`}</T>
-          <T size={13} color="rgba(255,255,255,0.8)" numberOfLines={1}>{settings.businessName || t('storeFallback')}</T>
-        </View>
-      </Row>
+      <View style={{ flex: 1 }}>
+        <T bold size={19} color="#fff" numberOfLines={1}>{settings.businessName || t('storeFallback')}</T>
+        <T size={12.5} color="rgba(255,255,255,0.75)" numberOfLines={1}>{`${t('hello')}, ${staff?.name ?? ''}`}</T>
+      </View>
       <IconButton onDark icon="lock-closed-outline" onPress={logout} />
     </Row>
   );
@@ -68,7 +65,7 @@ export default function Home() {
         </Card>
       ) : null}
       <SectionLabel>{t('quickActions')}</SectionLabel>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {can('sell') ? <ActionTile icon="cart" label={t('sellAction')} onPress={() => router.push('/sell' as any)} /> : null}
         {can('product.edit') ? <ActionTile icon="cube" tone="orange" label={t('navProducts')} onPress={() => router.push('/products' as any)} /> : null}
         {lic('customers.manage') ? <ActionTile icon="people" tone="green" label={t('navCustomers')} onPress={() => router.push('/customers' as any)} /> : null}
