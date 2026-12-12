@@ -45,9 +45,17 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "RetailX uses the camera to scan barcodes and take product photos.",
+          "photosPermission": "RetailX opens your photos only to add a product picture.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
-          "cameraPermission": "RetailX uses the camera only to scan product barcodes.",
+          "cameraPermission": "RetailX uses the camera to scan barcodes and take product photos.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
