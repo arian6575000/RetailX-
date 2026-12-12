@@ -87,4 +87,8 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_expenses_date ON expenses(date);
   `,
+  // v3 — product photo, stored as a small JPEG data URI so it travels with backup / restore
+  `
+  ALTER TABLE products ADD COLUMN image TEXT NOT NULL DEFAULT '';
+  `,
 ];
