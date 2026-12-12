@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Button, Card, Empty, IconButton, KV, Muted, Row, Screen, T } from '../../ui/kit';
 import { Checkout } from '../../ui/Checkout';
+import { CustomerPicker } from '../../ui/CustomerPicker';
+import { ProductImage } from '../../ui/ProductImage';
 import { useApp } from '../../ctx/AppContext';
 import { useCart } from '../../ctx/Cart';
 import { calcTotals, lineTotal } from '../../lib/calc';
@@ -35,7 +36,7 @@ export default function CartScreen() {
             renderItem={({ item: l }) => (
               <Card style={{ marginBottom: 0, padding: 12 }}>
                 <Row gap={12}>
-                  <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.tint, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="cube" size={24} color={C.accent} /></View>
+                  <ProductImage uri={l.image} style={{ width: 52, height: 52 }} />
                   <View style={{ flex: 1 }}>
                     <T bold size={14.5} numberOfLines={1}>{l.name}</T>
                     <Muted>{`${Fmt.money(l.price)} × ${l.qty} = ${Fmt.money(lineTotal(l.price, l.qty))}`}</Muted>
@@ -45,6 +46,7 @@ export default function CartScreen() {
                 </Row>
               </Card>
             )} />
+          <CustomerPicker />
           <Card style={{ marginBottom: 10 }}>
             <KV k={`${t('subtotal')} (${count} ${t('items')})`} v={Fmt.money(totals.subtotal)} />
             {totals.tax ? <KV k={`${t('tax')} (${settings.taxRate}%)`} v={Fmt.money(totals.tax)} /> : null}
