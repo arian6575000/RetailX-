@@ -3,6 +3,7 @@ import { FlatList } from 'react-native';
 import { Avatar, Button, Empty, Field, IconButton, ListItem, Muted, Row, Screen, SearchBar, Sheet, T } from '../../ui/kit';
 import { useApp } from '../../ctx/AppContext';
 import { useSession } from '../../ctx/Session';
+import { useCan } from '../../license/LicenseGate';
 import { Repo } from '../../db/repo';
 import type { Customer } from '../../db/types';
 import { useLoad } from '../../lib/hooks';
@@ -12,6 +13,7 @@ import { Fmt } from '../../lib/format';
 export default function Customers() {
   const { t, toast, confirm } = useApp();
   const { can } = useSession();
+  const lic = useCan();
   const [list, reload] = useLoad(() => Repo.listCustomers(), []);
   const [q, setQ] = useState('');
   const [f, setF] = useState<{ id?: number; name: string; phone: string; notes: string } | null>(null);
@@ -26,6 +28,7 @@ export default function Customers() {
     if (!f?.id || !can('customer.delete') || !(await confirm(t('deleteCustomerMsg'), { danger: true, okLabel: t('delete') }))) return;
     await Repo.deleteCustomer(f.id); setF(null); reload();
   };
+  if (!lic('customers.manage')) return <Screen back title={t('customersTitle')}><Muted center style={{ marginTop: 40 }}>{t('featureLocked')}</Muted></Screen>;
   return (
     <Screen back title={t('customersTitle')} scroll={false} right={<IconButton solid icon="add" onPress={() => open()} />}>
       <SearchBar value={q} onChangeText={setQ} placeholder={t('search')} />

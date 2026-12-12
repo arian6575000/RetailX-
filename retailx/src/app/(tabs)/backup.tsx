@@ -8,6 +8,8 @@ import { useApp } from '../../ctx/AppContext';
 import { Repo } from '../../db/repo';
 import { backupCounts, validateBackup } from '../../db/backupCore';
 import { exportBackup, pickBackupFile, restoreBackup } from '../../lib/backup';
+import { setBioStaffRef } from '../../lib/lock';
+import { useCart } from '../../ctx/Cart';
 import { useSession } from '../../ctx/Session';
 import { Fmt } from '../../lib/format';
 import { useLoad } from '../../lib/hooks';
@@ -16,6 +18,7 @@ import { C } from '../../lib/theme';
 export default function BackupScreen() {
   const { can, refreshGate, logout } = useSession();
   const canBackup = can('backup');
+  const cart = useCart();
   const { t, lang, toast, confirm, reloadSettings } = useApp();
   const [st, reload] = useLoad(() => Repo.getSettings(), []);
   const [pending, setPending] = useState<any | null>(null);
@@ -51,14 +54,14 @@ export default function BackupScreen() {
   };
   const doImport = async () => {
     const p = pending; setPending(null); setBusy(true);
-    try { await restoreBackup(p); await reloadSettings(); toast(t('imported'), 'success'); logout(); await refreshGate(); router.replace('/'); }
+    try { await restoreBackup(p); await setBioStaffRef(null); cart.clear(); await reloadSettings(); toast(t('imported'), 'success'); logout(); await refreshGate(); router.replace('/'); }
     catch { toast(t('invalidBackup'), 'error'); }
     finally { setBusy(false); }
   };
   const wipe = async () => {
     if (!(await confirm(t('eraseMsg'), { danger: true, okLabel: t('eraseEverything') }))) return;
     if (!(await confirm(t('eraseMsg2'), { danger: true, okLabel: t('eraseYes') }))) return;
-    await Repo.wipeAll(); await reloadSettings(); await refreshGate();
+    await Repo.wipeAll(); await setBioStaffRef(null); cart.clear(); await reloadSettings(); await refreshGate();
     toast(t('erased'), 'success'); router.replace('/');
   };
   if (!canBackup) return <Screen back title={t('backupRestore')}><Muted center style={{ marginTop: 40 }}>{t('featureLocked')}</Muted></Screen>;

@@ -10,10 +10,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useApp } from '../ctx/AppContext';
-import { C, FONT_UR, FONT_UR_BOLD, GRAD, shadow, shadowSm, STATUS_COLORS, TONES } from '../lib/theme';
+import { C, FONT_UR, FONT_UR_BOLD, GRAD, RADIUS, shadowSm, STATUS_COLORS, TONES } from '../lib/theme';
 import { Fmt } from '../lib/format';
 import { parseYmd, ymd } from '../lib/dates';
 import { CREDIT } from '../lib/brand';
+
+/** True while the thin demo / expiry line sits under the status bar (it is light, so status icons must stay dark). */
+export const TopBannerContext = React.createContext(false);
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -37,7 +40,7 @@ export function Row({ children, style, gap = 10, align = 'center', wrap }: { chi
 export function Card({ children, style, onPress, flush }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; flush?: boolean }) {
   const inner = [styles.card, flush && { paddingVertical: 6 }, style];
   // no opacity change on press: opacity < 1 on an elevated view makes Android flash a shadow box
-  if (onPress) return <Pressable onPress={onPress} android_ripple={{ color: C.tint }} style={({ pressed }) => [inner, pressed && { backgroundColor: '#F1EDFF' }]}>{children}</Pressable>;
+  if (onPress) return <Pressable onPress={onPress} android_ripple={{ color: C.tint }} style={({ pressed }) => [inner, pressed && { backgroundColor: C.fill }]}>{children}</Pressable>;
   return <View style={inner}>{children}</View>;
 }
 
@@ -71,13 +74,13 @@ export function Button({ label, icon, onPress, variant = 'primary', small, block
       {label ? <T bold size={small ? 13 : 15} color={fg} style={{ textAlign: 'center' }}>{label}</T> : null}
     </Row>
   );
-  const wrap: ViewStyle = { borderRadius: small ? 12 : 16, overflow: 'hidden', opacity: disabled ? 0.5 : 1, ...(block ? { flex: 1 } : {}) };
+  const wrap: ViewStyle = { borderRadius: small ? RADIUS.sm : RADIUS.md, overflow: 'hidden', opacity: disabled ? 0.5 : 1, ...(block ? { flex: 1 } : {}) };
   return (
     <Pressable disabled={disabled || loading} onPress={onPress} android_ripple={{ color: 'rgba(255,255,255,0.25)' }} style={({ pressed }) => [wrap, pressed && Platform.OS !== 'android' && { opacity: 0.8 }, style]}>
       {variant === 'primary' ? (
-        <LinearGradient colors={GRAD.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingVertical: small ? 8 : 14, paddingHorizontal: small ? 14 : 20 }}>{content}</LinearGradient>
+        <LinearGradient colors={GRAD.button} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingVertical: small ? 8 : 13, paddingHorizontal: small ? 14 : 18 }}>{content}</LinearGradient>
       ) : (
-        <View style={{ paddingVertical: small ? 8 : 14, paddingHorizontal: small ? 14 : 20, backgroundColor: variant === 'danger' ? 'rgba(240,56,77,0.10)' : C.tint, borderWidth: variant === 'ghost' ? 1 : 0, borderColor: C.line }}>{content}</View>
+        <View style={{ paddingVertical: small ? 8 : 13, paddingHorizontal: small ? 14 : 18, backgroundColor: variant === 'danger' ? 'rgba(217,45,68,0.09)' : '#fff', borderWidth: variant === 'ghost' ? 1 : 0, borderColor: C.line }}>{content}</View>
       )}
     </Pressable>
   );
@@ -111,6 +114,7 @@ function StatusBarStyle({ light }: { light: boolean }) {
 export function Screen({ title, subtitle, back, right, left, children, scroll = true, onRefresh, padBottom = 40, edges = ['top'], hero, heroContent, bare }: ScreenProps) {
   const { rtl } = useApp();
   const insets = useSafeAreaInsets();
+  const banner = React.useContext(TopBannerContext);
   const [refreshing, setRefreshing] = useState(false);
   const body = scroll ? (
     <ScrollView
@@ -123,25 +127,21 @@ export function Screen({ title, subtitle, back, right, left, children, scroll = 
   const hasHeader = !!(title || back);
   const isHero = !!(hero || heroContent);
   const fg = hero ? '#fff' : C.ink;
-  const header = heroContent ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 18 }}>{heroContent}</View> : hasHeader ? (
-    <View style={{ minHeight: 56, justifyContent: 'center', paddingHorizontal: 14, paddingBottom: hero ? 14 : 4, paddingTop: 6 }}>
-      <Row gap={10} style={{ justifyContent: 'space-between' }}>
-        <View style={{ minWidth: 40 }}>
-          {left ?? (back ? <IconButton onDark={hero} icon={rtl ? 'arrow-forward' : 'arrow-back'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null)}
-        </View>
-        <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: 8, minWidth: 40, justifyContent: 'flex-end' }}>{right}</View>
-      </Row>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 64, right: 64, top: 6, bottom: hero ? 14 : 4, alignItems: 'center', justifyContent: 'center' }}>
-        <T size={19} bold color={fg} center numberOfLines={1}>{title}</T>
-        {subtitle ? <T size={12} color={hero ? 'rgba(255,255,255,0.8)' : C.faint} center numberOfLines={1}>{subtitle}</T> : null}
+  const header = heroContent ? <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 }}>{heroContent}</View> : hasHeader ? (
+    <Row gap={12} style={{ minHeight: 54, paddingHorizontal: 16, paddingVertical: 8 }}>
+      {left ?? (back ? <IconButton onDark={hero} icon={rtl ? 'arrow-forward' : 'arrow-back'} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null)}
+      <View style={{ flex: 1 }}>
+        <T size={19} bold color={fg} numberOfLines={1}>{title}</T>
+        {subtitle ? <T size={12} color={hero ? 'rgba(255,255,255,0.75)' : C.faint} numberOfLines={1}>{subtitle}</T> : null}
       </View>
-    </View>
+      {right ? <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', gap: 8 }}>{right}</View> : null}
+    </Row>
   ) : null;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: edges.includes('bottom') ? insets.bottom : 0 }}>
-      {!bare ? <StatusBarStyle light={isHero} /> : null}
+      {!bare ? <StatusBarStyle light={isHero && !banner} /> : null}
       {isHero ? (
-        <LinearGradient colors={GRAD.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: top, borderBottomLeftRadius: 26, borderBottomRightRadius: 26 }}>{header}</LinearGradient>
+        <LinearGradient colors={GRAD.header} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: top }}>{header}</LinearGradient>
       ) : (
         <View style={{ paddingTop: top }}>{header}</View>
       )}
@@ -200,7 +200,7 @@ export function Segmented<V extends string>({ items, value, onChange }: { items:
 export function Chips<V extends string>({ items, value, onChange }: { items: [V, string][]; value: V; onChange: (v: V) => void }) {
   const { rtl } = useApp();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12, flexGrow: 0 }} contentContainerStyle={{ gap: 8, flexDirection: rtl ? 'row-reverse' : 'row', paddingHorizontal: 2 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10, flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, flexDirection: rtl ? 'row-reverse' : 'row', paddingHorizontal: 2 }}>
       {items.map(([v, label]) => (
         <Pressable key={v} onPress={() => onChange(v)} style={[styles.chip, v === value && styles.chipOn]}>
           <T size={13.5} bold color={v === value ? '#fff' : C.soft}>{label}</T>
@@ -362,10 +362,12 @@ export function StatCard({ icon, tone, value, label, onPress, small }: { icon: I
   const tn = TONES[tone];
   const { rtl } = useApp();
   return (
-    <Card onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-      <View style={[styles.round(36), { backgroundColor: tn.bg, borderRadius: 12 }]}><Ionicons name={icon} size={19} color={tn.fg} /></View>
-      <T bold size={small ? 20 : 26} style={{ marginTop: 10 }} numberOfLines={1}>{String(value)}</T>
-      <Muted>{label}</Muted>
+    <Card onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1, alignItems: rtl ? 'flex-end' : 'flex-start', padding: 12, marginBottom: 0 }}>
+      <Row gap={8}>
+        <View style={[styles.round(28), { backgroundColor: tn.bg, borderRadius: RADIUS.sm }]}><Ionicons name={icon} size={15} color={tn.fg} /></View>
+        <T bold size={small ? 17 : 21} numberOfLines={1} style={{ flexShrink: 1 }}>{String(value)}</T>
+      </Row>
+      <Muted size={12} style={{ marginTop: 6 }} numberOfLines={1}>{label}</Muted>
     </Card>
   );
 }
@@ -374,7 +376,7 @@ export function Hero({ label, value, hint, danger }: { label: string; value: str
   return (
     <Card style={{ paddingVertical: 20 }}>
       <Muted style={{ fontWeight: '600' }}>{label}</Muted>
-      <T bold size={32} color={danger ? C.danger : C.ink} style={{ marginTop: 2 }}>{value}</T>
+      <T bold size={28} color={danger ? C.danger : C.ink} style={{ marginTop: 2 }}>{value}</T>
       {hint ? <Muted style={{ marginTop: 4 }}>{hint}</Muted> : null}
     </Card>
   );
@@ -384,7 +386,7 @@ export function Hero({ label, value, hint, danger }: { label: string; value: str
 export function GradientCard({ label, value, delta, bars, style }: { label: string; value: string; delta?: string; bars?: number[]; style?: StyleProp<ViewStyle> }) {
   const max = Math.max(1, ...(bars || [1]));
   return (
-    <LinearGradient colors={GRAD.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: 22, padding: 18, marginBottom: 12, overflow: 'hidden' }, style]}>
+    <LinearGradient colors={GRAD.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ borderRadius: RADIUS.lg, padding: 16, marginBottom: 12, overflow: 'hidden' }, style]}>
       <T size={13} color="rgba(255,255,255,0.8)">{label}</T>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }} gap={12}>
         <View style={{ flexShrink: 1 }}>
@@ -405,29 +407,29 @@ export function GradientCard({ label, value, delta, bars, style }: { label: stri
 export function ActionTile({ icon, label, tone = 'blue', onPress }: { icon: IconName; label: string; tone?: keyof typeof TONES; onPress?: () => void }) {
   const tn = TONES[tone];
   return (
-    <Card onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1, alignItems: 'center', paddingVertical: 20, marginBottom: 0 }}>
-      <View style={[styles.round(52), { backgroundColor: tn.bg, borderRadius: 18 }]}><Ionicons name={icon} size={26} color={tn.fg} /></View>
-      <T bold size={14} style={{ marginTop: 10 }} center>{label}</T>
+    <Card onPress={onPress} style={{ flexBasis: '30%', flexGrow: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6, marginBottom: 0 }}>
+      <View style={[styles.round(40), { backgroundColor: tn.bg, borderRadius: RADIUS.md }]}><Ionicons name={icon} size={21} color={tn.fg} /></View>
+      <T bold size={12.5} style={{ marginTop: 8 }} center numberOfLines={1}>{label}</T>
     </Card>
   );
 }
 
-export const Grid = ({ children }: { children?: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>{children}</View>;
+export const Grid = ({ children }: { children?: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 6 }}>{children}</View>;
 
 // ---------------------------------------------------------------- styles
 const styles = {
-  card: { backgroundColor: C.card, borderRadius: 20, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: C.line, ...shadowSm } as ViewStyle,
-  iconBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, alignItems: 'center', justifyContent: 'center', ...shadowSm } as ViewStyle,
-  input: { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: 'rgba(60,36,150,0.14)', paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: C.ink } as TextStyle,
-  segmented: { backgroundColor: 'rgba(60,36,150,0.07)', borderRadius: 14, padding: 3 } as ViewStyle,
-  segBtn: { flex: 1, paddingVertical: 8, borderRadius: 11, justifyContent: 'center' } as ViewStyle,
+  card: { backgroundColor: C.card, borderRadius: RADIUS.lg, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.line, ...shadowSm } as ViewStyle,
+  iconBtn: { width: 38, height: 38, borderRadius: RADIUS.md, backgroundColor: '#FFFFFF', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, alignItems: 'center', justifyContent: 'center', ...shadowSm } as ViewStyle,
+  input: { backgroundColor: '#fff', borderRadius: RADIUS.md, borderWidth: 1, borderColor: '#D9DCE8', paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, color: C.ink } as TextStyle,
+  segmented: { backgroundColor: C.fill, borderRadius: RADIUS.md, padding: 3 } as ViewStyle,
+  segBtn: { flex: 1, paddingVertical: 8, borderRadius: RADIUS.sm, justifyContent: 'center' } as ViewStyle,
   segActive: { backgroundColor: '#fff', borderWidth: StyleSheet.hairlineWidth, borderColor: C.line, ...shadowSm } as ViewStyle,
-  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line } as ViewStyle,
+  chip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: RADIUS.sm, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line } as ViewStyle,
   chipOn: { backgroundColor: C.primary, borderColor: C.primary } as ViewStyle,
-  search: { backgroundColor: '#fff', borderRadius: 18, paddingHorizontal: 14, marginBottom: 12, borderWidth: 1, borderColor: C.line } as ViewStyle,
+  search: { backgroundColor: '#fff', borderRadius: RADIUS.md, paddingHorizontal: 12, marginBottom: 10, borderWidth: 1, borderColor: C.line } as ViewStyle,
   check: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: '#C9C4E6', alignItems: 'center', justifyContent: 'center' } as ViewStyle,
-  overlay: { flex: 1, backgroundColor: 'rgba(20,8,70,0.5)' } as ViewStyle,
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, paddingTop: 10 } as ViewStyle,
+  overlay: { flex: 1, backgroundColor: 'rgba(14,12,40,0.5)' } as ViewStyle,
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 18, paddingTop: 10 } as ViewStyle,
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(20,22,31,0.18)', marginBottom: 12 } as ViewStyle,
   round: (s: number): ViewStyle => ({ width: s, height: s, borderRadius: s / 2, alignItems: 'center', justifyContent: 'center' }),
 };

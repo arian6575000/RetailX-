@@ -24,9 +24,11 @@ const num = (v: any) => Number(v) || 0;
 const nn = (v: any): number | null => (v == null ? null : Number(v));
 
 // ---------- row mappers ----------
+/** Only inline images are accepted, so a crafted backup file can never make the app load a remote URL. */
+const safeImage = (v: any): string => (typeof v === 'string' && v.startsWith('data:image/') ? v : '');
 const toStaff = (r: any): Staff => ({ id: r.id, name: r.name, role: r.role === 'admin' ? 'admin' : 'cashier', active: !!r.active, createdAt: r.created_at });
 const toProduct = (r: any): Product => ({
-  id: r.id, name: r.name, category: r.category, price: r.price, cost: nn(r.cost), stock: nn(r.stock), unit: r.unit, barcode: r.barcode, sku: r.sku, createdAt: r.created_at,
+  id: r.id, name: r.name, category: r.category, price: r.price, cost: nn(r.cost), stock: nn(r.stock), unit: r.unit, barcode: r.barcode, sku: r.sku, image: safeImage(r.image), createdAt: r.created_at,
 });
 const toCustomer = (r: any): Customer => ({
   id: r.id, name: r.name, phone: r.phone, notes: r.notes, totalSpent: r.total_spent, visits: r.visits, lastVisit: nn(r.last_visit), createdAt: r.created_at,
@@ -77,9 +79,11 @@ export const Repo = {
     const vals = [name, (p.category || '').trim() || 'Uncategorized', price, cost, stock, (p.unit || '').trim() || 'ea', barcode, (p.sku || '').trim()];
     if (p.id) {
       await db.runAsync('UPDATE products SET name=?, category=?, price=?, cost=?, stock=?, unit=?, barcode=?, sku=? WHERE id=?', [...vals, p.id]);
+      if (p.image !== undefined) await db.runAsync('UPDATE products SET image=? WHERE id=?', [safeImage(p.image), p.id]);
       return p.id;
     }
     const r = await db.runAsync('INSERT INTO products (name, category, price, cost, stock, unit, barcode, sku, created_at) VALUES (?,?,?,?,?,?,?,?,?)', [...vals, Date.now()]);
+    if (p.image) await db.runAsync('UPDATE products SET image=? WHERE id=?', [safeImage(p.image), r.lastInsertRowId]);
     return r.lastInsertRowId;
   },
   async deleteProduct(id: number) { await db.runAsync('DELETE FROM products WHERE id = ?', [id]); }, // sale_items keep their snapshot (product_id -> NULL)

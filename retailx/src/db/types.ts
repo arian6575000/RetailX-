@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export interface Staff { id: number; name: string; role: Role; active: boolean; createdAt: number }
 export interface Product {
   id: number; name: string; category: string; price: number; cost: number | null; stock: number | null;
-  unit: string; barcode: string; sku: string; createdAt: number;
+  unit: string; barcode: string; sku: string; image: string; createdAt: number;
 }
 export interface Customer { id: number; name: string; phone: string; notes: string; totalSpent: number; visits: number; lastVisit: number | null; createdAt: number }
 export interface Sale {
@@ -48,5 +48,5 @@ export interface Sale {
 export interface SaleItem { id: number; saleId: number; productId: number | null; name: string; category: string; price: number; cost: number | null; qty: number; lineTotal: number }
 export interface Expense { id: number; date: string; category: string; amount: number; note: string; staffId: number | null; createdAt: number }
 
-export interface CartLine { productId: number; name: string; price: number; qty: number; unit: string }
+export interface CartLine { productId: number; name: string; price: number; qty: number; unit: string; image?: string }
 export interface NewSale { lines: { productId: number; qty: number; price: number }[]; discount: number; paymentMethod: PayMethod; tendered?: number; customerId?: number | null; newCustomerName?: string; staffId?: number | null }

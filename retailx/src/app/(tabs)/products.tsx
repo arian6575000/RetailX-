@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { Badge, Button, Chips, Empty, Field, IconButton, ListItem, Muted, NumField, Row, Screen, SearchBar, Sheet, T } from '../../ui/kit';
 import { Scanner } from '../../ui/Scanner';
+import { ProductImage } from '../../ui/ProductImage';
+import { pickProductImage } from '../../lib/image';
 import { useApp } from '../../ctx/AppContext';
 import { useSession } from '../../ctx/Session';
 import { useCan } from '../../license/LicenseGate';
@@ -11,8 +13,8 @@ import { useLoad } from '../../lib/hooks';
 import { errKey } from '../../lib/errors';
 import { Fmt } from '../../lib/format';
 
-type Form = { id?: number; name: string; category: string; price: string; cost: string; stock: string; unit: string; barcode: string; sku: string };
-const blank: Form = { name: '', category: '', price: '', cost: '', stock: '', unit: 'ea', barcode: '', sku: '' };
+type Form = { id?: number; name: string; category: string; price: string; cost: string; stock: string; unit: string; barcode: string; sku: string; image: string };
+const blank: Form = { name: '', category: '', price: '', cost: '', stock: '', unit: 'ea', barcode: '', sku: '', image: '' };
 
 export default function Products() {
   const { t, settings, toast, confirm } = useApp();
@@ -34,16 +36,20 @@ export default function Products() {
     });
   }, [products, q, filter, settings.lowStockThreshold]);
 
-  const open = (p?: Product) => setF(p ? { id: p.id, name: p.name, category: p.category, price: String(p.price), cost: p.cost == null ? '' : String(p.cost), stock: p.stock == null ? '' : String(p.stock), unit: p.unit, barcode: p.barcode, sku: p.sku } : { ...blank });
+  const open = (p?: Product) => setF(p ? { id: p.id, name: p.name, category: p.category, price: String(p.price), cost: p.cost == null ? '' : String(p.cost), stock: p.stock == null ? '' : String(p.stock), unit: p.unit, barcode: p.barcode, sku: p.sku, image: p.image } : { ...blank });
   const save = async () => {
     if (!f) return;
     try {
       await Repo.saveProduct({
         id: f.id, name: f.name.trim(), category: f.category.trim() || 'Other', price: Number(f.price), cost: f.cost.trim() === '' ? null : Number(f.cost),
-        stock: f.stock.trim() === '' ? null : Number(f.stock), unit: f.unit.trim() || 'ea', barcode: f.barcode.trim(), sku: f.sku.trim(),
+        stock: f.stock.trim() === '' ? null : Number(f.stock), unit: f.unit.trim() || 'ea', barcode: f.barcode.trim(), sku: f.sku.trim(), image: f.image,
       });
       setF(null); toast(t('saved'), 'success'); reload();
     } catch (e) { toast(t(errKey(e).key), 'error'); }
+  };
+  const photo = async (source: 'camera' | 'library') => {
+    try { const img = await pickProductImage(source); if (img) set('image', img); }
+    catch (e: any) { toast(t(String(e?.message) === 'cameraDenied' ? 'cameraNeeded' : 'imageFailed'), 'error'); }
   };
   const del = async () => {
     if (!f?.id || !(await confirm(t('deleteProductMsg'), { danger: true, okLabel: t('delete') }))) return;
@@ -59,12 +65,20 @@ export default function Products() {
       {products && !products.length ? <Empty icon="cube-outline" title={t('noProducts')} text={t('noProductsHint')} action={<Button label={t('addProduct')} onPress={() => open()} />} /> : (
         <FlatList data={list} keyExtractor={(p) => String(p.id)} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}
           renderItem={({ item: p }) => (
-            <ListItem card onPress={() => open(p)} title={p.name} sub={`${p.category}${p.sku ? ` · ${p.sku}` : ''}`}
+            <ListItem card onPress={() => open(p)} left={<ProductImage uri={p.image} style={{ width: 48, height: 48 }} />} title={p.name} sub={`${p.category}${p.sku ? ` · ${p.sku}` : ''}`}
               trail={<><T bold>{Fmt.money(p.price)}</T>{p.stock == null ? <Muted>{t('unlimited')}</Muted> : p.stock <= 0 ? <Badge status="out" label={t('outOfStockLabel')} /> : <Badge status={p.stock <= settings.lowStockThreshold ? 'low' : 'completed'} label={`${p.stock} ${p.unit}`} />}</>} />
           )} />
       )}
       <Sheet visible={!!f} onClose={() => setF(null)} title={f?.id ? t('editProduct') : t('addProduct')} scroll>
         {f ? <>
+          <Row gap={14} style={{ marginBottom: 14 }}>
+            <ProductImage uri={f.image} style={{ width: 88, height: 88 }} iconSize={30} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Button small variant="ghost" icon="camera-outline" label={t('takePhoto')} onPress={() => photo('camera')} />
+              <Button small variant="ghost" icon="images-outline" label={t('choosePhoto')} onPress={() => photo('library')} />
+              {f.image ? <Button small variant="danger" icon="trash-outline" label={t('removePhoto')} onPress={() => set('image', '')} /> : null}
+            </View>
+          </Row>
           <Field label={t('name')} value={f.name} onChangeText={(v) => set('name', v)} />
           <Field label={t('category')} value={f.category} onChangeText={(v) => set('category', v)} />
           <Row align="flex-start"><View style={{ flex: 1 }}><NumField label={t('price')} value={f.price} onChangeText={(v) => set('price', v)} /></View><View style={{ flex: 1 }}><NumField label={t('costPrice')} value={f.cost} onChangeText={(v) => set('cost', v)} /></View></Row>

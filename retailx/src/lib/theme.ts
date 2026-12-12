@@ -1,33 +1,37 @@
 import { Platform } from 'react-native';
 
 export const C = {
-  bg: '#F4F1FF',
+  bg: '#F5F6FA',
   // Cards must be OPAQUE: on Android a translucent fill + elevation lets the elevation shadow show through as a grey box.
   card: '#FFFFFF',
   cardBorder: '#FFFFFF',
   surface: '#FFFFFF',
-  line: 'rgba(60,36,150,0.10)',
-  ink: '#16123A',
-  soft: '#4A4670',
-  faint: '#8A86A8',
-  primary: '#5B2BE0',
-  primary2: '#3F18C4',
-  accent: '#7B52FF',
-  tint: 'rgba(91,43,224,0.10)',
-  tintStrong: 'rgba(91,43,224,0.18)',
-  deep: '#2A0E8F',
-  danger: '#F0384D',
-  success: '#12B886',
-  warning: '#F59A2B',
+  fill: '#EEF0F6',
+  line: '#E6E8F0',
+  ink: '#151728',
+  soft: '#454960',
+  faint: '#787D94',
+  primary: '#4632C4',
+  primary2: '#33249A',
+  accent: '#6A57DD',
+  tint: 'rgba(70,50,196,0.08)',
+  tintStrong: 'rgba(70,50,196,0.16)',
+  deep: '#1F1760',
+  danger: '#D92D44',
+  success: '#0E9F6E',
+  warning: '#D9820F',
   white: '#FFFFFF',
 };
 
-/** Violet gradients used by headers, hero cards, buttons and the lock screen. */
+/** Corner radius scale: small controls, inputs/buttons, cards. */
+export const RADIUS = { sm: 8, md: 10, lg: 14 };
+
+/** Deep indigo used by headers, summary cards, buttons and the lock screen. */
 export const GRAD = {
-  header: ['#7B52FF', '#4A1FD6'] as [string, string],
-  button: ['#7B52FF', '#4A1FD6'] as [string, string],
-  hero: ['#6A3DF5', '#3A14B8'] as [string, string],
-  lock: ['#5B2BE0', '#2A0E8F'] as [string, string],
+  header: ['#2E2282', '#241B68'] as [string, string],
+  button: ['#4A36CB', '#4231B8'] as [string, string],
+  hero: ['#3A2AA6', '#251B6E'] as [string, string],
+  lock: ['#2E2282', '#161040'] as [string, string],
 };
 
 export const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
@@ -46,8 +50,8 @@ export const STATUS_COLORS: Record<string, { fg: string; bg: string }> = {
 };
 
 export const TONES = {
-  blue: { bg: 'rgba(91,43,224,0.12)', fg: C.primary },
-  violet: { bg: 'rgba(123,82,255,0.14)', fg: C.accent },
+  blue: { bg: 'rgba(70,50,196,0.10)', fg: C.primary },
+  violet: { bg: 'rgba(106,87,221,0.12)', fg: C.accent },
   green: { bg: 'rgba(20,196,139,0.14)', fg: C.success },
   orange: { bg: 'rgba(255,159,67,0.14)', fg: C.warning },
   red: { bg: 'rgba(255,71,87,0.12)', fg: C.danger },

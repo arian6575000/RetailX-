@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -13,8 +13,9 @@ import { SessionProvider, useSession } from '../ctx/Session';
 import { CartProvider } from '../ctx/Cart';
 import { Repo, initRepo } from '../db/repo';
 import { fromExpo } from '../db/expoAdapter';
-import { lockoutGate, lockoutRecord, type PinResult } from '../lib/lock';
-import { LockScreen } from '../ui/LockScreen';
+import { biometricUnlock, lockoutGate, lockoutRecord, type PinResult } from '../lib/lock';
+import { bioStaff } from '../lib/bioStaff';
+import { LockScreen, type StaffBio } from '../ui/LockScreen';
 import Setup from '../ui/Setup';
 import LicenseGate from '../license/LicenseGate';
 import { useApp } from '../ctx/AppContext';
@@ -33,6 +34,15 @@ function Gate() {
     if (s) login(s);
     return lockoutRecord(!!s);
   }, [login]);
+  const staffBio = useMemo<StaffBio>(() => ({
+    available: async () => !!(await bioStaff()),
+    unlock: async () => {
+      const s = await bioStaff();
+      if (!s || !(await biometricUnlock('Unlock RetailX'))) return false;
+      login(s);
+      return true;
+    },
+  }), [login]);
   const done = useCallback(async () => { await reloadSettings(); await refreshGate(); }, [reloadSettings, refreshGate]);
 
   if (hasStaff === null) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.primary} /></View>;
@@ -40,7 +50,7 @@ function Gate() {
   return (
     <>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }} />
-      {!staff ? <LockScreen title={t('whoIsThis')} verify={verify} onUnlock={done} /> : null}
+      {!staff ? <LockScreen title={t('whoIsThis')} verify={verify} staffBio={staffBio} onUnlock={done} /> : null}
     </>
   );
 }

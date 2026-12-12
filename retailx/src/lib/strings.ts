@@ -56,5 +56,8 @@ registerDict({
   continueSelling: ['Continue selling'], seeAll: ['View all'], thisWeek: ['This week'], scanBarcode: ['Scan a barcode…'], securityAccess: ['Security & access'],
   createBackup: ['Create backup'], restoreBackup: ['Restore backup'], backupYourData: ['Back up your data'], backupTagline: ['Keep your business data safe with an encrypted backup.'],
   staffRoleActive: ['Active'], tapToSetup: ['Configure your store details to start using RetailX.'], lockedTitle: ['Enter PIN'], settingsTitle: ['Settings'],
-  tagline: ['Smart POS • Better Business'], itemsInCart: ['items in cart'], sellScreenTitle: ['Products'],
+  takePhoto: ['Take photo'], choosePhoto: ['Choose from gallery'], removePhoto: ['Remove photo'], cameraNeeded: ['Camera permission is needed to take a photo'], imageFailed: ['The photo could not be added'],
+  fingerprint: ['Fingerprint unlock'], fingerprintHint: ['Any fingerprint saved on this phone can sign in as you'], bioUnavailable: ['Add a fingerprint in your phone settings first'], bioConfirm: ['Confirm your fingerprint'], bioOnMsg: ['Fingerprint unlock is on'], bioOff: ['Fingerprint unlock is off'],
+  addNewCustomer: ['Add new customer'], attachCustomer: ['Add customer'], bill: ['Bill'], scanStart: ['Point the camera at a barcode. Items appear below.'], added: ['Added'], goCheckout: ['Go to cart'],
+  tagline: ['Smart POS • Better Business'], itemsInCart: ['items in cart'], sellScreenTitle: ['New sale'],
 });

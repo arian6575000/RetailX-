@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Field, KV, Muted, NumField, Row, SelectField, Sheet, T } from './kit';
+import { Button, KV, Muted, NumField, Row, Sheet, T } from './kit';
+import { CustomerPicker } from './CustomerPicker';
 import { useApp } from '../ctx/AppContext';
 import { useCart } from '../ctx/Cart';
 import { useSession } from '../ctx/Session';
 import { useCan } from '../license/LicenseGate';
 import { Repo } from '../db/repo';
-import type { Customer, PayMethod, Sale, SaleItem } from '../db/types';
+import type { PayMethod, Sale, SaleItem } from '../db/types';
 import { calcTotals, round2 } from '../lib/calc';
 import { Fmt } from '../lib/format';
 import { errKey } from '../lib/errors';
@@ -17,12 +18,9 @@ import { C } from '../lib/theme';
 
 export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClose: () => void; onSold: () => void }) {
   const { t, settings, toast } = useApp();
-  const { lines, clear } = useCart();
+  const { lines, clear, customer } = useCart();
   const { staff } = useSession();
   const can = useCan();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [customerId, setCustomerId] = useState('');
-  const [newName, setNewName] = useState('');
   const [discount, setDiscount] = useState('');
   const [method, setMethod] = useState<PayMethod>('cash');
   const [tendered, setTendered] = useState('');
@@ -31,8 +29,7 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
 
   useEffect(() => {
     if (!visible) return;
-    setDone(null); setCustomerId(''); setNewName(''); setDiscount(''); setMethod('cash'); setTendered('');
-    Repo.listCustomers().then(setCustomers).catch(() => {});
+    setDone(null); setDiscount(''); setMethod('cash'); setTendered('');
   }, [visible]);
 
   const disc = Math.max(0, Number(discount) || 0);
@@ -46,7 +43,7 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
       const sale = await Repo.createSale({
         lines: lines.map((l) => ({ productId: l.productId, qty: l.qty, price: l.price })),
         discount: disc, paymentMethod: method, tendered: method === 'card' ? undefined : Number(tendered) || 0,
-        customerId: customerId ? Number(customerId) : null, newCustomerName: customerId ? undefined : newName, staffId: staff?.id ?? null,
+        customerId: customer?.id ?? null, staffId: staff?.id ?? null,
       });
       const items = await Repo.getSaleItems(sale.id);
       const cust = sale.customerId ? (await Repo.getCustomer(sale.customerId))?.name : undefined;
@@ -79,6 +76,7 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
   const methods: [PayMethod, string, React.ComponentProps<typeof Ionicons>['name']][] = [['cash', t('cash'), 'cash-outline'], ['card', t('card'), 'card-outline'], ['split', t('split'), 'swap-horizontal-outline']];
   return (
     <Sheet visible={visible} onClose={onClose} title={t('checkout')} scroll>
+      <CustomerPicker />
       <T bold size={14} style={{ marginBottom: 8 }}>{t('paymentMethod')}</T>
       <View style={{ gap: 8, marginBottom: 14 }}>
         {methods.map(([m, label, icon]) => {
@@ -92,11 +90,6 @@ export function Checkout({ visible, onClose, onSold }: { visible: boolean; onClo
           );
         })}
       </View>
-      {can('customers.manage') ? <>
-        <SelectField label={t('customer')} value={customerId} searchable onChange={setCustomerId}
-          options={[{ value: '', label: t('walkIn') }, ...customers.map((c) => ({ value: String(c.id), label: c.name, sub: c.phone }))]} />
-        {!customerId ? <Field label={t('addCustomer')} value={newName} onChangeText={setNewName} /> : null}
-      </> : null}
       {can('pos.discount') ? <NumField label={t('discount')} value={discount} onChangeText={setDiscount} placeholder="0" /> : null}
       {method === 'cash' ? <>
         <NumField label={t('received')} value={tendered} onChangeText={setTendered} placeholder={String(totals.total)} />

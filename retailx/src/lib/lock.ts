@@ -9,7 +9,7 @@ import { APP } from './brand';
 import { newSalt, same, stretch } from './pinHash';
 
 const P = APP.slug;
-const KEY = `${P}_pin_hash`, SALT = `${P}_pin_salt`, VER = `${P}_pin_v`, FAILS = `${P}_pin_fails`, BIO = `${P}_bio`;
+const KEY = `${P}_pin_hash`, SALT = `${P}_pin_salt`, VER = `${P}_pin_v`, FAILS = `${P}_pin_fails`, BIO = `${P}_bio`, BIOSTAFF = `${P}_bio_staff`;
 const O = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
 const get = (k: string) => SecureStore.getItemAsync(k, O);
 const set = (k: string, v: string) => SecureStore.setItemAsync(k, v, O);
@@ -24,7 +24,7 @@ export async function setPin(pin: string) {
   await resetFails();
 }
 export async function removePin() {
-  for (const k of [KEY, SALT, VER, FAILS, BIO]) { try { await del(k); } catch { /* ignore */ } }
+  for (const k of [KEY, SALT, VER, FAILS, BIO, BIOSTAFF]) { try { await del(k); } catch { /* ignore */ } }
 }
 
 // ---- lockout ----
@@ -71,6 +71,15 @@ export async function biometricUnlock(prompt: string): Promise<boolean> {
     if (r.success) await resetFails();
     return r.success;
   } catch { return false; }
+}
+
+// ---- fingerprint sign-in for one staff account (the person who switched it on) ----
+export type BioStaffRef = { id: number; createdAt: number };
+export async function getBioStaffRef(): Promise<BioStaffRef | null> {
+  try { const s = await get(BIOSTAFF); return s ? (JSON.parse(s) as BioStaffRef) : null; } catch { return null; }
+}
+export async function setBioStaffRef(ref: BioStaffRef | null) {
+  if (ref) await set(BIOSTAFF, JSON.stringify(ref)); else await del(BIOSTAFF);
 }
 
 // ---- helpers for apps with several PINs (staff accounts): the app stores {salt, hash} per user and shares ONE lockout counter ----
