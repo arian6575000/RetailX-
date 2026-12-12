@@ -11,6 +11,7 @@ import { Repo } from '../../db/repo';
 import type { Settings } from '../../db/types';
 import { APP } from '../../lib/brand';
 import { errKey } from '../../lib/errors';
+import { biometricAvailable, biometricUnlock, getBioStaffRef, setBioStaffRef } from '../../lib/lock';
 import { C, TONES } from '../../lib/theme';
 import { useCan, useLicense } from '../../license/LicenseGate';
 
@@ -31,6 +32,15 @@ export default function More() {
     const b = await askPin(t('confirmPin')); if (!b) return;
     if (a !== b) { toast(t('pinMismatch'), 'error'); return; }
     try { await Repo.updateStaff(staff.id, { pin: a }); toast(t('pinSet'), 'success'); } catch (e) { toast(t(errKey(e).key), 'error'); }
+  };
+  const [bioOn, setBioOn] = useState(false);
+  useEffect(() => { getBioStaffRef().then((r) => setBioOn(!!r && r.id === staff?.id && r.createdAt === staff?.createdAt)).catch(() => {}); }, [staff]);
+  const toggleBio = async () => {
+    if (!staff) return;
+    if (bioOn) { await setBioStaffRef(null); setBioOn(false); toast(t('bioOff'), 'success'); return; }
+    if (!(await biometricAvailable())) { toast(t('bioUnavailable'), 'error'); return; }
+    if (!(await biometricUnlock(t('bioConfirm')))) return;
+    await setBioStaffRef({ id: staff.id, createdAt: staff.createdAt }); setBioOn(true); toast(t('bioOnMsg'), 'success');
   };
   const lic = useCan();
   const license = useLicense();
@@ -89,6 +99,7 @@ export default function More() {
       <SectionLabel>{t('security')}</SectionLabel>
       <Card flush>
         <ListItem title={t('myPin')} onPress={changeMyPin} trail={<Ionicons name="key-outline" size={20} color={C.primary} />} />
+        <ListItem title={t('fingerprint')} sub={<Muted>{t('fingerprintHint')}</Muted>} onPress={toggleBio} trail={<Ionicons name={bioOn ? 'toggle' : 'toggle-outline'} size={34} color={bioOn ? C.primary : C.faint} />} />
         <ListItem last title={t('lockNow')} onPress={logout} trail={<Ionicons name="lock-closed-outline" size={20} color={C.primary} />} />
       </Card>
       <Muted center style={{ marginTop: 14 }}>{`${APP.name} · ${t('version')} ${Constants.expoConfig?.version ?? ''}`}</Muted>
