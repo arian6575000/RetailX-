@@ -1,3 +1,13 @@
+# RetailX update: navigation fix, product photos, fingerprint, split scanner
+
+- Fixed: Cart, Expenses, Staff, Backup (and other hidden screens) jumped back to Home. Cause: `href: null` on hidden tabs.
+- Product photos (camera or gallery), stored in the database (migration v3) and included in backups. New dependencies: `expo-image-picker`, `expo-image-manipulator`.
+- Fingerprint unlock for one staff account (More -> Security).
+- Register scanner: camera on top, live bill below; stays open between items.
+- Customer can be attached from the cart, the scanner and checkout.
+- Thin demo / expiry line instead of the large banner.
+- Calmer visual design (colours, headers, cards, tab bar, home).
+
 # RetailX update: licence fix + new UI
 
 ## Licence / Device ID (same system as DarziHub)
