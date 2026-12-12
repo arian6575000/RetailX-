@@ -10,7 +10,10 @@ import { biometricEnabled, biometricUnlock, checkPin, lockState, removePin, type
 import { Repo } from '../db/repo';
 
 /** Device-PIN lock by default. Pass `verify` to check a staff PIN instead (it must record attempts with lockoutRecord()). */
-export function LockScreen({ onUnlock, verify, title }: { onUnlock: () => void; verify?: (pin: string) => Promise<PinResult>; title?: string }) {
+/** Fingerprint sign-in for staff mode: `available` decides whether to offer it, `unlock` shows the prompt and signs in. */
+export interface StaffBio { available: () => Promise<boolean>; unlock: () => Promise<boolean> }
+
+export function LockScreen({ onUnlock, verify, title, staffBio }: { onUnlock: () => void; verify?: (pin: string) => Promise<PinResult>; title?: string; staffBio?: StaffBio }) {
   const { t, confirm, reloadSettings } = useApp();
   const [pin, setPin] = useState('');
   const [fails, setFails] = useState(0);
@@ -19,11 +22,14 @@ export function LockScreen({ onUnlock, verify, title }: { onUnlock: () => void; 
   const [bio, setBio] = useState(false);
   const [wait, setWait] = useState(0);
 
-  const tryBio = useCallback(async () => { if (await biometricUnlock(t('enterPin'))) onUnlock(); }, [t, onUnlock]);
+  const tryBio = useCallback(async () => {
+    if (staffBio ? await staffBio.unlock() : await biometricUnlock(t('enterPin'))) onUnlock();
+  }, [t, onUnlock, staffBio]);
   useEffect(() => {
     (async () => {
       const ls = await lockState(); setFails(ls.count); setWait(ls.waitSec);
-      if (!verify && (await biometricEnabled())) { setBio(true); if (!ls.waitSec) tryBio(); }
+      const offer = staffBio ? await staffBio.available() : !verify && (await biometricEnabled());
+      if (offer) { setBio(true); if (!ls.waitSec) tryBio(); }
     })();
   }, [tryBio]);
   useEffect(() => { if (wait <= 0) return; const id = setInterval(() => setWait((w) => Math.max(0, w - 1)), 1000); return () => clearInterval(id); }, [wait > 0]);
