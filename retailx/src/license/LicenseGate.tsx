@@ -1,10 +1,10 @@
 // Wrap the app: children render only with a valid license. useLicense() gives plan / features / days left.
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Share, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { useApp } from '../ctx/AppContext';
-import { Button, Card, Credit, Field, Muted, Screen, T } from '../ui/kit';
+import { Button, Card, Credit, Field, Muted, Screen, T, TopBannerContext } from '../ui/kit';
 import { C } from '../lib/theme';
 import { getDeviceId } from './deviceId';
 import { activateLicense, CheckResult, checkSavedLicense, getTrialState, REASON_KEYS, refreshFromHub, startTrial } from './licenseClient';
@@ -81,8 +81,11 @@ export default function LicenseGate({ children }: { children: ReactNode }) {
     const warn = info.isTrial || (info.daysLeft !== null && info.daysLeft <= 3);
     return (
       <Ctx.Provider value={{ ...info, openActivation: () => { setError(''); setEntering(true); } }}>
-        {warn ? <View style={{ backgroundColor: '#FFF3D6', paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 12 }}><T size={13} center color="#8A5300">{t(info.isTrial ? 'trialBanner' : 'licExpiring').replace('{n}', String(info.daysLeft))}</T></View> : null}
-        {children}
+        {/* One thin line under the status bar; screens below must not add the status-bar space a second time. */}
+        {warn ? <View style={{ backgroundColor: '#FFF3D6', paddingTop: insets.top, paddingHorizontal: 12 }}><T size={11} center color="#8A5300" style={{ lineHeight: 18 }}>{t(info.isTrial ? 'trialBanner' : 'licExpiring').replace('{n}', String(info.daysLeft))}</T></View> : null}
+        <TopBannerContext.Provider value={warn}>
+          <SafeAreaInsetsContext.Provider value={warn ? { ...insets, top: 0 } : insets}>{children}</SafeAreaInsetsContext.Provider>
+        </TopBannerContext.Provider>
       </Ctx.Provider>
     );
   }
