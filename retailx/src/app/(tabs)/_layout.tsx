@@ -1,26 +1,26 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { useSession } from '../../ctx/Session';
-import { useCan } from '../../license/LicenseGate';
 import TabBar from '../../ui/TabBar';
 
-/** Visible tabs: Home, History, centre "+" (sell), Reports, More. The rest are hidden routes opened from Home / More. */
+/**
+ * Visible tabs: Home, History, centre "+" (sell), Reports, More. The other routes are opened from Home / More.
+ * Do NOT hide routes with `href: null`: the router treats them as disabled and redirects to Home when they are opened.
+ * The custom TabBar decides which buttons to draw and every screen checks its own permission.
+ */
 export default function TabsLayout() {
-  const { can } = useSession();
-  const lic = useCan();
   return (
-    <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>
+    <Tabs tabBar={(p) => <TabBar {...p} />} backBehavior="history" screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="history" />
-      <Tabs.Screen name="sell" options={{ href: can('sell') ? undefined : null }} />
-      <Tabs.Screen name="reports" options={{ href: can('report.view') ? undefined : null }} />
+      <Tabs.Screen name="sell" />
+      <Tabs.Screen name="reports" />
       <Tabs.Screen name="settings" />
-      <Tabs.Screen name="cart" options={{ href: null }} />
-      <Tabs.Screen name="products" options={{ href: can('product.edit') ? undefined : null }} />
-      <Tabs.Screen name="customers" options={{ href: lic('customers.manage') ? undefined : null }} />
-      <Tabs.Screen name="expenses" options={{ href: null }} />
-      <Tabs.Screen name="staff" options={{ href: null }} />
-      <Tabs.Screen name="backup" options={{ href: null }} />
+      <Tabs.Screen name="cart" />
+      <Tabs.Screen name="products" />
+      <Tabs.Screen name="customers" />
+      <Tabs.Screen name="expenses" />
+      <Tabs.Screen name="staff" />
+      <Tabs.Screen name="backup" />
     </Tabs>
   );
 }
