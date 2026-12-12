@@ -27,7 +27,7 @@ __setRandom(nacl.randomBytes);
   console.log('  ✓ maths + roles');
 
   const db = createNodeDb(); await initRepo(db); await initRepo(db);
-  assert.equal((await db.getFirstAsync<any>('PRAGMA user_version'))?.user_version, 2);
+  assert.equal((await db.getFirstAsync<any>('PRAGMA user_version'))?.user_version, 3);
 
   // ---------- staff ----------
   assert.equal(await Repo.anyStaffExists(), false);
@@ -64,6 +64,16 @@ __setRandom(nacl.randomBytes);
   await throwsCode(Repo.saveProduct({ name: 'N', price: -1 }), 'invalidPrice');
   assert.equal((await Repo.findByBarcode('222'))?.name, 'Rice'); assert.equal(await Repo.findByBarcode('nope'), null); assert.equal(await Repo.findByBarcode(' '), null);
   assert.deepEqual(await Repo.categories(), ['Beverages', 'Grocery', 'Services']);
+  const pic = 'data:image/jpeg;base64,AAAA';
+  const photo = await Repo.saveProduct({ name: 'Photo item', price: 5, image: pic });
+  assert.equal((await Repo.getProduct(photo))!.image, pic);
+  await Repo.saveProduct({ id: photo, name: 'Photo item', price: 6 });               // image not sent -> kept
+  assert.equal((await Repo.getProduct(photo))!.image, pic);
+  const backup = await exportAll(); await importAll(backup);
+  assert.equal((await Repo.getProduct(photo))!.image, pic);                          // survives backup / restore
+  await Repo.saveProduct({ id: photo, name: 'Photo item', price: 6, image: 'https://example.com/x.png' });
+  assert.equal((await Repo.getProduct(photo))!.image, '');                           // only inline images
+  await Repo.deleteProduct(photo);
   console.log('  ✓ products');
 
   // ---------- sales ----------
